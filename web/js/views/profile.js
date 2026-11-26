@@ -38,7 +38,7 @@ export async function download({ nav }) {
       h('header', { class: 'top' }, btn('', () => nav.back(session.token ? 'profile' : ''), { kind: 'ghost round', icon: 'back', 'aria-label': 'Vissza' }), h('h1', {}, 'Runner letöltése')),
       platform('phone', 'Android', ['Nyomd meg a letöltés gombot.', 'Nyisd meg a letöltött Runner.apk fájlt.', 'Ha a telefon kéri, engedélyezd a telepítést ebből a forrásból.', 'Újabb Androidon (2027-től) a telefon egy egyszeri, akár 24 órás biztonsági beállítást is kérhet.'],
         h('a', { class: 'btn primary big wide', href: cfg.apkUrl }, icon('download', 20), h('span', {}, 'APK letöltése'))),
-      platform('phone', 'iPhone', ['Nyisd meg ezt az oldalt Safariban.', 'Koppints a Megosztás gombra.', 'Válaszd: „Főképernyőhöz adás”.', 'Futás közben hagyd bekapcsolva a képernyőt.']),
+      platform('phone', 'iPhone', ['Nyisd meg ezt az oldalt Safariban.', 'Koppints a Megosztás gombra.', 'Válaszd: „Főképernyőhöz adás”.', 'Futás indítása után nyomd meg a „Zseb mód” gombot, és ne zárd le a telefont.']),
       platform('desktop', 'Számítógép', ['Nincs mit telepíteni: itt, a böngészőben minden elérhető.', 'Futni telefonnal érdemes, a gép helymeghatározása nem elég pontos.'])),
   };
 }

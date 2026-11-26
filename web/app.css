@@ -213,7 +213,21 @@ aside { display: none; }
 .ring > div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; } .ring b { font: 400 44px var(--display); color: var(--soft); font-variant-numeric: tabular-nums; }
 .run-banner { background: var(--orange); color: var(--black); font-weight: 900; text-align: center; border-radius: 12px; padding: 10px; }
 .run-banner.alarm { animation: breathe 1s ease-in-out infinite; }
-@media (max-height: 760px) { .ring { transform: scale(.82); margin: -17px; } .panel { gap: 8px; } }
+@media (max-height: 760px) { .ring { transform: scale(.82); margin: -17px; } .panel { gap: 8px; } .mapwrap { min-height: 140px; } }
+
+/* zseb mód */
+.run-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; } .run-actions .btn { min-height: 56px; padding-inline: 10px; }
+.pocket { position: fixed; inset: 0; z-index: 400; background: var(--black); display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 16px; text-align: center; padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pocket > * { width: min(100%, 440px); }
+.pk-main { display: flex; flex-direction: column; margin: auto 0; }
+.pk-km { font: 400 clamp(96px, 34vw, 170px)/1.1 var(--display); color: var(--orange); font-variant-numeric: tabular-nums; }
+.pk-main small { font-size: 20px; font-weight: 800; color: var(--dim); }
+.pocket .stats-row { flex: none; } .pocket .stat b { font-size: clamp(30px, 9vw, 44px); }
+.pk-note { min-height: 44px; flex: none; color: var(--orange2); font-weight: 900; }
+.pk-hold { position: relative; overflow: hidden; flex: none; min-height: 68px; border-radius: 18px; border: 2px solid var(--orange); background: var(--black); color: var(--orange2); font: 900 16px system-ui, sans-serif; cursor: pointer; touch-action: none; }
+.pk-hold i { position: absolute; inset: 0; background: var(--orange); transform: scaleX(0); transform-origin: left; }
+.pk-hold.on i { transform: scaleX(1); transition: transform 1.5s linear; }
+.pk-hold span { position: relative; } .pk-hold.on span { color: var(--soft); text-shadow: 0 0 6px var(--black), 0 0 3px var(--black); }
 
 /* eredmény, profil, letöltés */
 .finish { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -248,14 +262,3 @@ aside { display: none; }
   .modal { align-items: center; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
-
-/* powered by DevTop */
-#devtopBar { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 300; display: flex; align-items: center; gap: 4px; padding: 5px 6px 5px 14px; border-radius: 999px; background: #000; color: var(--soft); font-size: 12px; box-shadow: 0 4px 18px rgba(0,0,0,.25); border: 1px solid var(--line); white-space: nowrap; max-width: calc(100vw - 24px); }
-#devtopBar b { font-weight: 700; letter-spacing: .02em; margin-right: 6px; }
-#devtopBar a, #devtopBar button { font: inherit; color: var(--soft); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; cursor: pointer; text-decoration: none; }
-#devtopBar a:hover, #devtopBar button:hover { background: var(--orange); color: #000; }
-@media (max-width: 480px) { #devtopBar { font-size: 11px; padding-left: 10px; } #devtopBar a, #devtopBar button { padding: 4px 9px; } }
-/* mobilon a belépett oldalakon a tartalom végére kerül, hogy ne takarja a menüt; térképes képernyőn és az appban nem látszik */
-@media (max-width: 899px) { body.shell #devtopBar { position: static; transform: none; width: max-content; margin: 0 auto 16px; } }
-@media (min-width: 900px) { body.shell #devtopBar { left: calc(50% + 120px); } }
-body.full #devtopBar, body.native #devtopBar { display: none; }

@@ -90,6 +90,8 @@ function browserTracker() {
       const s = live.state;
       return { run, ...live.summary(), track: s.track, position: s.position, offBy: s.offBy, accuracy: s.accuracy, error };
     },
+    // igaz, ha a képernyőt sikerült ébren tartani
+    awake: async () => { await keepAwake(); return !!lock && !lock.released; },
     points: async () => (load() ? points : []),
     finish: async () => finish(),
     async discard() { stopWatch(); store.del('run'); store.del('points'); run = null; live = null; points = []; },

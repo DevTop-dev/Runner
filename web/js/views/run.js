@@ -66,7 +66,7 @@ export async function plan({ nav, params: [groupId, questId], user }) {
   async function go() {
     const ok = await dialog({ title: 'Helyadatok futás közben', yes: 'Rendben, indulhat',
       text: native ? 'A Runner a futás indításától a befejezéséig méri a helyzetedet, lezárt képernyőnél is (értesítés mutatja). Futáson kívül nem követ.'
-        : 'A Runner a futás alatt méri a helyzetedet. Böngészőben a képernyőnek VÉGIG BEKAPCSOLVA kell maradnia, különben a mérés megáll. Lezárt képernyős méréshez használd az Android appot.' });
+        : 'A Runner a futás alatt méri a helyzetedet. iPhone-on és böngészőben a képernyőnek VÉGIG BEKAPCSOLVA kell maradnia: indulás után nyomd meg a „Zseb mód” gombot, és ne zárd le a telefont.' });
     if (!ok) return;
     const p = await locate(false);
     if (!(p.acc <= GPS.maxAccuracy)) throw new Error('Gyenge a GPS jel. Menj ki a szabad ég alá, várj pár másodpercet, és próbáld újra.');
@@ -92,12 +92,41 @@ export async function plan({ nav, params: [groupId, questId], user }) {
   return { el, full: true, mounted: () => { locate(true).catch((e) => toast(e.message, 'err')); }, cleanup: () => { alive = false; map.destroy(); } };
 }
 
+// Zseb mód: fekete „zárképernyő” nagy számokkal. A képernyő bekapcsolva marad (így a böngésző mér tovább), az érintések nem csinálnak semmit.
+function pocketScreen(onClose) {
+  const distance = h('b', { class: 'pk-km' }), target = h('small'), note = h('p', { class: 'pk-note', role: 'status' });
+  const values = {};
+  const cell = (key, label) => { values[key] = h('b'); return h('div', { class: 'stat' }, values[key], h('small', {}, label)); };
+  const hold = h('button', { type: 'button', class: 'pk-hold', 'data-testid': 'unlock' }, h('i'), h('span', {}, 'Tartsd nyomva a feloldáshoz'));
+  let timer = null, asleep = false;
+  const release = () => { clearTimeout(timer); timer = null; hold.classList.remove('on'); };
+  const press = () => { if (timer) return; hold.classList.add('on'); timer = setTimeout(() => { el.remove(); onClose(); }, 1500); };
+  hold.addEventListener('pointerdown', (e) => { e.preventDefault(); press(); });
+  hold.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(); } });
+  for (const name of ['pointerup', 'pointercancel', 'pointerleave', 'keyup', 'blur']) hold.addEventListener(name, release);
+  hold.addEventListener('contextmenu', (e) => e.preventDefault());
+  const el = h('div', { class: 'pocket' },
+    h('p', { class: 'kicker' }, 'Zseb mód · ne nyomd meg az oldalgombot'),
+    h('div', { class: 'pk-main' }, distance, target),
+    h('div', { class: 'stats-row' }, cell('time', 'idő'), cell('left', 'még hátra (km)'), cell('speed', 'km/h')),
+    note, hold);
+  tracker.awake?.().then((ok) => { asleep = !ok; if (asleep) note.textContent = 'A képernyő kikapcsolhat! Állítsd az automatikus zárolást „Soha” értékre.'; });
+  return {
+    el,
+    set(data, message) {
+      distance.textContent = data.distance; target.textContent = data.target;
+      for (const key of Object.keys(values)) values[key].textContent = data[key];
+      if (!asleep) note.textContent = message;
+    },
+  };
+}
+
 export async function running({ nav }) {
   let snap = await tracker.snapshot();
   if (!snap) { nav.go('home', { replace: true }); return null; }
   if (snap.run.finishedAt) { nav.go('result', { replace: true }); return null; }
   const { run } = snap;
-  let follow = true, alive = true, busy = false, wasOff = false, fitted = false;
+  let follow = true, alive = true, busy = false, wasOff = false, fitted = false, pocket = null;
   const map = createMap({ onDrag: () => { follow = false; again.hidden = false; }, zoom: 17 });
   const again = round('locate', 'Kövess engem', () => { follow = true; again.hidden = true; render(); });
   again.hidden = true; again.classList.add('follow');
@@ -126,6 +155,8 @@ export async function running({ nav }) {
     values.gps.textContent = snap.accuracy === null ? '?' : `±${Math.round(snap.accuracy)} m`;
     const message = snap.error || (reached ? 'LEFUTOTTAD A TÁVOT! Nyomd meg: Befejezés' : weak ? 'GPS jel keresése…' : off ? `LETÉRTÉL AZ ÚTVONALRÓL (${Math.round(snap.offBy)} m)` : '');
     banner.hidden = !message; banner.textContent = message;
+    pocket?.set({ distance: km(snap.distance), target: `/ ${km(run.targetM)} km`, time: values.time.textContent, left: values.left.textContent, speed: values.speed.textContent },
+      reached ? 'LEFUTOTTAD A TÁVOT! Oldd fel, és nyomd meg: Befejezés' : message);
     banner.classList.toggle('alarm', !!off && !reached);
     if (off && !wasOff && !native) navigator.vibrate?.([300, 150, 300]);
     wasOff = off;
@@ -148,14 +179,19 @@ export async function running({ nav }) {
     } finally { busy = false; }
   }
 
+  const pocketBtn = native ? null : btn('Zseb mód', () => {
+    pocket = pocketScreen(() => { pocket = null; });
+    el.append(pocket.el); render();
+  }, { kind: 'primary wide', icon: 'lock', 'data-testid': 'pocket' });
+
   const el = screen(map,
     h('div', { class: 'row' }, btn('', () => nav.go('home'), { kind: 'ghost round', icon: 'back', 'aria-label': 'Főoldal (a mérés fut tovább)' }),
-      h('div', { class: 'grow' }, h('h2', {}, run.quest.title), h('small', {}, native ? 'A képernyőt nyugodtan lezárhatod.' : 'Hagyd bekapcsolva a képernyőt!')), again),
+      h('div', { class: 'grow' }, h('h2', {}, run.quest.title), h('small', {}, native ? 'A képernyőt nyugodtan lezárhatod.' : 'Zsebre tétel előtt: Zseb mód')), again),
     banner,
     h('div', { class: 'run-main' }, dial.el, h('div', { class: 'run-side' }, cell('time', 'idő'), cell('left', 'még hátra (km)'))),
     h('div', { class: 'stats-row tight' }, cell('speed', 'most km/h'), cell('avg', 'átlag km/h'), cell('pace', 'tempó /km'), cell('gps', 'GPS')),
     run.quest.minKmh ? h('small', { class: 'dim center' }, `Minimum átlag: ${run.quest.minKmh} km/h`) : null,
-    stop);
+    h('div', { class: 'run-actions' }, pocketBtn, stop));
   const timer = setInterval(() => poll().catch(() => {}), 1000);
   return { el, full: true, mounted: render, cleanup: () => { alive = false; clearInterval(timer); map.destroy(); } };
 }

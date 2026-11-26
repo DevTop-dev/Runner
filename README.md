@@ -3,7 +3,7 @@
 Ingyenes csoportos futóapp diákoknak és edzőknek **Kolozsváron**. Futni csak csoportban lehet.
 
 - **Android:** telepíthető app (APK), lezárt képernyőnél is mér, és értesítésben mutatja a távot, időt, sebességet.
-- **iPhone és számítógép:** ugyanaz a Runner a böngészőben.
+- **iPhone és számítógép:** ugyanaz a Runner a böngészőben. iPhone-on a főképernyőhöz adható; futás közben a „Zseb mód” tartja ébren a képernyőt.
 - **Nem kell hozzá Play Áruház, App Store, sem fizetés.**
 
 ## Mit tud
@@ -29,7 +29,7 @@ Ingyenes csoportos futóapp diákoknak és edzőknek **Kolozsváron**. Futni csa
 
 1. Regisztrálj a <https://resend.com> oldalon **azzal az email címmel, ahová a kódokat kéred**.
 2. Hozz létre egy API kulcsot (API Keys).
-3. Cloudflare → `runner` → **Settings → Variables and Secrets** → adj hozzá két **Secret** típusút:
+3. Cloudflare → `runner` → **Settings → Variables and Secrets** → adj hozzá két **Secret** típusút (ne sima szöveges változót, azt a következő frissítés törölheti):
    - `RESEND_API_KEY` – a Resend kulcs
    - `OWNER_EMAIL` – az email címed
 
@@ -37,14 +37,10 @@ Amikor egy tanár megnyomja az **Ask for kód** gombot, emailt kapsz a nevével 
 
 ### 3. Android app
 
-1. GitHub → ez a repó → **Settings → Secrets and variables → Actions → Variables → New repository variable**
-   - név: `RUNNER_URL`
-   - érték: a Cloudflare-es címed (`https://runner.valami.workers.dev`)
-2. **Actions → Android APK → Run workflow**. Kb. 15–25 perc.
+1. Az appba a `https://runner.nemetimilan139.workers.dev` cím van beépítve. Ha a weboldal más címre költözik: GitHub → **Settings → Secrets and variables → Actions → Variables** → `RUNNER_URL`.
+2. Az APK magától elkészül, ha az app fájljai változnak; kézzel: **Actions → Android APK → Run workflow**. Kb. 15–25 perc.
 3. Letöltési link (ezt küldd a diákoknak, a weboldal „Letöltés” gombja is ide visz):
    <https://github.com/DevTop-dev/Runner/releases/latest/download/Runner.apk>
-
-Ha a `RUNNER_URL` nincs beállítva a fordításkor, az app az első indításkor megkérdezi a címet.
 
 ### 4. Saját aláírókulcs (ajánlott, mielőtt kiosztod az appot)
 
@@ -60,7 +56,7 @@ GitHub → **Actions → Secrets**: `ANDROID_KEYSTORE_BASE64` (a base64 szöveg)
 ## Jó tudni
 
 - **Android 2027-től:** a Google ellenőrzött fejlesztőt kér a Play Áruházon kívüli appokhoz is. Ellenőrzés nélkül telepítéskor a telefon egy egyszeri, 24 órás várakozással járó beállítást kérhet. Van ingyenes, korlátozott terjesztésű fiók is (néhány tucat eszközre): <https://developer.android.com/developer-verification>
-- **Böngészőben (iPhone is)** futás közben a képernyőnek bekapcsolva kell maradnia. Lezárt képernyős mérés csak az Android appban van.
+- **Böngészőben (iPhone is, főképernyőről indítva is)** futás közben a képernyőnek bekapcsolva kell maradnia: erre való a **Zseb mód**. Lezárt képernyős mérés csak az Android appban van. iOS 18.4 alatt a főképernyős app nem tudja ébren tartani a képernyőt: állítsd az automatikus zárolást „Soha” értékre.
 - **Műholdkép:** Esri. Ha sok a felhasználó, vagy az Esri korlátozza a kulcs nélküli elérést, csinálj ingyenes ArcGIS Location Platform kulcsot, és add meg `ESRI_KEY` néven a Cloudflare-ben.
 - **Útvonaltervező:** a FOSSGIS ingyenes OpenStreetMap szervere. Ha nem elérhető, egyenes vonalakkal lehet tervezni.
 - **Csalás ellen** a szerver újraszámolja a futást (túl gyors mozgás, Kolozsváron kívül, határidő, hamis helyadat Androidon). Ez nem tökéletes, böngészőből könnyebb kijátszani.

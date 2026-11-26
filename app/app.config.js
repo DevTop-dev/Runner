@@ -1,4 +1,4 @@
-// A RUNNER_URL a telepített weboldal címe (pl. https://runner.nev.workers.dev) – GitHubon változóként add meg.
+// Az app ezt a weboldalt nyitja meg. Más cím: GitHubon a RUNNER_URL változó.
 module.exports = {
   expo: {
     name: 'Runner',
@@ -10,7 +10,7 @@ module.exports = {
     backgroundColor: '#000000',
     icon: './assets/icon.png',
     android: {
-      package: 'ro.devtop.runner',
+      package: 'ro.runnerapp.cluj',
       versionCode: Number(process.env.RUNNER_VERSION_CODE || 1),
       adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', monochromeImage: './assets/monochrome.png', backgroundColor: '#000000' },
       permissions: ['android.permission.VIBRATE'],
@@ -19,7 +19,7 @@ module.exports = {
         'android.permission.WRITE_EXTERNAL_STORAGE', 'android.permission.SYSTEM_ALERT_WINDOW',
       ],
     },
-    extra: { serverUrl: process.env.RUNNER_URL || '' },
+    extra: { serverUrl: process.env.RUNNER_URL || 'https://runner.nemetimilan139.workers.dev' },
     plugins: [
       ['expo-location', {
         isAndroidForegroundServiceEnabled: true,
