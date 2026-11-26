@@ -21,7 +21,7 @@ Ingyenes csoportos futóapp diákoknak és edzőknek **Kolozsváron**. Futni csa
 ### 1. Weboldal és szerver (Cloudflare, ingyenes csomag)
 
 1. Regisztrálj itt: <https://dash.cloudflare.com/sign-up>
-2. **Workers & Pages → Create → Import a repository** → kapcsold össze a GitHubot → válaszd a `runner` repót.
+2. **Workers & Pages → Create → Import a repository** → kapcsold össze a GitHubot → válaszd a `Runner` repót.
 3. A projekt neve legyen `runner`, a többi beállítást hagyd alapon → **Deploy**.
 4. Kapsz egy címet, például `https://runner.valami.workers.dev`. Ez már a működő weboldal.
 
@@ -42,7 +42,7 @@ Amikor egy tanár megnyomja az **Ask for kód** gombot, emailt kapsz a nevével 
    - érték: a Cloudflare-es címed (`https://runner.valami.workers.dev`)
 2. **Actions → Android APK → Run workflow**. Kb. 15–25 perc.
 3. Letöltési link (ezt küldd a diákoknak, a weboldal „Letöltés” gombja is ide visz):
-   <https://github.com/DevTop-dev/runner/releases/latest/download/Runner.apk>
+   <https://github.com/DevTop-dev/Runner/releases/latest/download/Runner.apk>
 
 Ha a `RUNNER_URL` nincs beállítva a fordításkor, az app az első indításkor megkérdezi a címet.
 

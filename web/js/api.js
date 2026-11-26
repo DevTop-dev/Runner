@@ -38,6 +38,6 @@ export async function getConfig() {
   return config || {
     tiles: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     attribution: 'Műhold: Powered by Esri — Esri, Maxar, Earthstar Geographics',
-    apkUrl: 'https://github.com/DevTop-dev/runner/releases/latest/download/Runner.apk',
+    apkUrl: 'https://github.com/DevTop-dev/Runner/releases/latest/download/Runner.apk',
   };
 }

@@ -1,0 +1,33 @@
+name: Android próbaindítás
+on:
+  workflow_run:
+    workflows: ['Android APK']
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ['.github/workflows/proba.yml', '.github/proba.sh']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proba:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Legfrissebb APK letöltése
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --pattern Runner.apk
+      - name: Emulátor gyorsítás
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: bash .github/proba.sh

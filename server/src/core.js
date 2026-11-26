@@ -413,7 +413,7 @@ export function createApp(db, env, { now = () => Date.now(), send = fetch } = {}
       ? `https://ibasemaps-api.arcgis.com/arcgis/rest/services/${ESRI}?token=${encodeURIComponent(env.ESRI_KEY)}`
       : `https://server.arcgisonline.com/ArcGIS/rest/services/${ESRI}`,
     attribution: 'Műhold: Powered by Esri — Esri, Maxar, Earthstar Geographics',
-    apkUrl: env.APK_URL || 'https://github.com/DevTop-dev/runner/releases/latest/download/Runner.apk',
+    apkUrl: env.APK_URL || 'https://github.com/DevTop-dev/Runner/releases/latest/download/Runner.apk',
   }), true);
 
   const json = (data, status = 200) => new Response(JSON.stringify(data), {
