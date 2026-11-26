@@ -19,7 +19,7 @@ module.exports = {
         'android.permission.WRITE_EXTERNAL_STORAGE', 'android.permission.SYSTEM_ALERT_WINDOW',
       ],
     },
-    extra: { serverUrl: process.env.RUNNER_URL || 'https://runner.nemetimilan139.workers.dev' },
+    extra: { serverUrl: process.env.RUNNER_URL || 'https://runner-cluj.vercel.app' },
     plugins: [
       ['expo-location', {
         isAndroidForegroundServiceEnabled: true,

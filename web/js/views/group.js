@@ -63,15 +63,16 @@ export async function group({ nav, params: [id], user }) {
         coach ? btn('Quest törlése', () => ask('Quest törlése', 'A quest és a beküldött futások törlődnek.', `/quests/${q.id}/delete`), { kind: 'link', icon: 'trash' }) : null);
     };
 
-    const shareText = () => `Csatlakozz a „${g.name}” futócsoporthoz a Runnerben!\n${g.shareUrl}\nJoin kód: ${g.joinCode}`;
+    const link = `${location.origin}/j/${g.joinCode}`;
+    const shareText = () => `Csatlakozz a „${g.name}” futócsoporthoz a Runnerben!\n${link}\nJoin kód: ${g.joinCode}`;
     const copy = async (text) => { await navigator.clipboard.writeText(text); toast('Kimásolva'); };
     const shareCard = coach && share ? h('section', { class: 'card share' },
       h('p', { class: 'kicker' }, 'Join kód – csak te látod'),
       h('div', { class: 'join-code', 'data-testid': 'join-code' }, g.joinCode),
-      h('p', { class: 'url' }, g.shareUrl),
+      h('p', { class: 'url' }, link),
       h('div', { class: 'row wrap' },
         btn('Megosztás', async () => { if ((await tracker.share(shareText())) === 'copied') toast('Kimásolva'); }, { kind: 'primary', icon: 'share' }),
-        btn('Link másolása', () => copy(g.shareUrl), { kind: 'ghost', icon: 'copy' }),
+        btn('Link másolása', () => copy(link), { kind: 'ghost', icon: 'copy' }),
         btn('Kód másolása', () => copy(g.joinCode), { kind: 'ghost', icon: 'copy' })),
       btn('Új kód (a régi megszűnik)', () => ask('Új kód', 'A régi kód és link nem fog működni.', `/groups/${id}/new-code`), { kind: 'link' })) : null;
 

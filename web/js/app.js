@@ -21,6 +21,7 @@ const ROUTES = [
 
 const root = document.getElementById('app');
 let version = 0, cleanup = null;
+let shown = null, goingBack = false; // az éppen látható oldal: { path, d }
 const depth = () => history.state?.d || 0;
 
 export const nav = {
@@ -28,7 +29,7 @@ export const nav = {
     history[replace ? 'replaceState' : 'pushState']({ d: depth() + (replace ? 0 : 1) }, '', `#/${route}`);
     render();
   },
-  back(fallback = 'home') { if (depth() > 0) history.back(); else this.go(fallback, { replace: true }); },
+  back(fallback = 'home') { if (depth() > 0) history.back(); else { goingBack = true; this.go(fallback, { replace: true }); } },
   /** bejelentkezés után: ha meghívó linkkel jött, oda visszük */
   async entered(fallback = 'home') {
     const code = store.get('invite');
@@ -40,9 +41,37 @@ const NAV = [['home', 'Főoldal', 'home'], ['places', 'Futóhelyek', 'map'], ['p
 const brand = () => h('a', { class: 'brand', href: '#/home' }, h('img', { src: '/icons/logo.svg', alt: '' }), h('span', {}, 'Runner'));
 const links = (active) => NAV.map(([to, label, ic]) => h('a', { href: `#/${to}`, class: active === to ? 'on' : '' }, icon(ic), h('span', {}, label)));
 
+// merre csússzon az új oldal: a menüpontok között a sorrendjük szerint, máskülönben előre vagy vissza
+function direction(path, d, back) {
+  if (!shown || shown.path === path) return null;
+  const tab = (p) => NAV.findIndex(([to]) => to === p);
+  if (tab(path) >= 0 && tab(shown.path) >= 0) return tab(path) > tab(shown.path) ? 'forward' : 'back';
+  return back || d < shown.d ? 'back' : 'forward';
+}
+
+// az új oldal becsúszik (ahol a böngésző tudja, a régi közben kicsúszik)
+function slide(dir, swap) {
+  if (!dir || matchMedia('(prefers-reduced-motion: reduce)').matches) return swap();
+  const html = document.documentElement;
+  if (document.startViewTransition) {
+    html.dataset.slide = dir;
+    const t = document.startViewTransition(swap);
+    t.ready.catch(() => {});
+    t.finished.finally(() => { if (html.dataset.slide === dir) delete html.dataset.slide; });
+    return undefined;
+  }
+  swap();
+  const main = root.querySelector('main');
+  main.classList.add(`enter-${dir}`);
+  main.addEventListener('animationend', (e) => { if (e.target === main) main.classList.remove(`enter-${dir}`); });
+  return undefined;
+}
+
 async function render() {
   const mine = ++version;
   const path = location.hash.replace(/^#\/?/, '');
+  // sima linkre kattintva nincs állapot: itt kap sorszámot, hogy a „vissza” és az irány jó legyen
+  if (history.state === null) history.replaceState({ d: shown ? shown.d + (shown.path === path ? 0 : 1) : 0 }, '');
   let match = null, entry = null;
   for (const r of ROUTES) { match = path.match(r[0]); if (match) { entry = r; break; } }
   if (!entry) return nav.go(session.token ? 'home' : '', { replace: true });
@@ -52,7 +81,11 @@ async function render() {
 
   cleanup?.(); cleanup = null;
   document.querySelectorAll('.modal').forEach((m) => m.remove());
-  const slow = setTimeout(() => { if (mine === version) root.replaceChildren(h('div', { class: 'loading' }, h('i'))); }, 150);
+  // töltés közben a régi oldal marad látható, fölötte csík fut; üres képernyőn pörgő jel
+  const slow = setTimeout(() => {
+    if (mine !== version) return;
+    if (shown) document.documentElement.classList.add('waiting'); else root.replaceChildren(h('div', { class: 'loading' }, h('i')));
+  }, 150);
   let page;
   try {
     page = await view({ nav, params: match.slice(1), user: session.user });
@@ -61,17 +94,24 @@ async function render() {
       h('button', { class: 'btn primary', onclick: render }, h('span', {}, 'Újra')), h('a', { class: 'btn ghost', href: '#/home' }, h('span', {}, 'Főoldal'))) };
   }
   clearTimeout(slow);
+  if (mine === version) document.documentElement.classList.remove('waiting');
   if (mine !== version) return page?.cleanup?.();
   if (!page) return undefined; // a nézet átirányított
   cleanup = page.cleanup;
   const full = !!page.full, shell = !!session.token && !full;
-  document.body.className = [native ? 'native' : '', shell ? 'shell' : full ? 'full' : 'landing'].join(' ');
-  root.replaceChildren(...(shell
-    ? [h('aside', {}, brand(), h('nav', {}, links(page.tab)), native ? null : h('a', { class: 'get', href: '#/download' }, icon('download'), h('span', {}, 'App letöltése'))),
-      h('main', {}, page.el), h('nav', { class: 'tabs' }, links(page.tab))]
-    : [h('main', {}, page.el)]));
-  window.scrollTo(0, 0);
-  page.mounted?.();
+  const dir = direction(path, depth(), goingBack);
+  goingBack = false;
+  shown = { path, d: depth() };
+  slide(dir, () => {
+    if (mine !== version) return;
+    document.body.className = [native ? 'native' : '', shell ? 'shell' : full ? 'full' : 'landing'].join(' ');
+    root.replaceChildren(...(shell
+      ? [h('aside', {}, brand(), h('nav', {}, links(page.tab)), native ? null : h('a', { class: 'get', href: '#/download' }, icon('download'), h('span', {}, 'App letöltése'))),
+        h('main', {}, page.el), h('nav', { class: 'tabs' }, links(page.tab))]
+      : [h('main', {}, page.el)]));
+    window.scrollTo(0, 0);
+    page.mounted?.();
+  });
   return undefined;
 }
 

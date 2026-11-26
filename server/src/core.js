@@ -177,7 +177,7 @@ export function createApp(db, env, { now = () => Date.now(), send = fetch } = {}
   on('POST', '/auth/teacher-code', async ({ body, ip }) => {
     const first = str(body.firstName, 'Keresztnév'), last = str(body.lastName, 'Vezetéknév'), mail = email(body.email);
     if (db.get('SELECT 1 AS x FROM users WHERE email=?', mail)) bad('Ezzel az emaillel már van fiók.', 409);
-    limit(`code-ip:${ip}`, 5, HOUR);
+    limit(`code-ip:${ip}`, 20, HOUR);
     limit(`code-mail:${mail}`, 3, HOUR);
     limit('code-all', 50, DAY);
     const code = randomCode(8), hash = await sha256(`${mail}:${code}`);
@@ -187,7 +187,7 @@ export function createApp(db, env, { now = () => Date.now(), send = fetch } = {}
   }, true);
 
   on('POST', '/auth/register', async ({ body, ip }) => {
-    limit(`reg:${ip}`, 100, HOUR);
+    limit(`reg:${ip}`, 300, HOUR);
     const role = body.role === 'teacher' ? 'teacher' : body.role === 'student' ? 'student' : bad('Válassz: Student vagy Tanár.');
     const mail = email(body.email), first = str(body.firstName, 'Keresztnév'), last = str(body.lastName, 'Vezetéknév');
     const password = typeof body.password === 'string' ? body.password : '';
@@ -225,6 +225,7 @@ export function createApp(db, env, { now = () => Date.now(), send = fetch } = {}
   on('POST', '/auth/login', async ({ body, ip }) => {
     const mail = email(body.email);
     limit(`login:${ip}:${mail}`, 10, 15 * 60e3);
+    limit(`login-mail:${mail}`, 40, HOUR); // IP-től függetlenül is
     const u = db.get('SELECT * FROM users WHERE email=?', mail);
     const h = await hashPassword(String(body.password || '').slice(0, 100), u ? u.salt : 'nincs');
     if (!u || !safeEqual(u.pass, h)) bad('Hibás email vagy jelszó.', 401);

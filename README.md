@@ -3,6 +3,7 @@
 Ingyenes csoportos futóapp diákoknak és edzőknek **Kolozsváron**. Futni csak csoportban lehet.
 
 - **Android:** telepíthető app (APK), lezárt képernyőnél is mér, és értesítésben mutatja a távot, időt, sebességet.
+- **Weboldal:** <https://runner-cluj.vercel.app>
 - **iPhone és számítógép:** ugyanaz a Runner a böngészőben. iPhone-on a főképernyőhöz adható; futás közben a „Zseb mód” tartja ébren a képernyőt.
 - **Nem kell hozzá Play Áruház, App Store, sem fizetés.**
 
@@ -25,6 +26,10 @@ Ingyenes csoportos futóapp diákoknak és edzőknek **Kolozsváron**. Futni csa
 3. A projekt neve legyen `runner`, a többi beállítást hagyd alapon → **Deploy**.
 4. Kapsz egy címet, például `https://runner.valami.workers.dev`. Ez már a működő weboldal.
 
+### 1b. Weboldal a Vercelen
+
+A diákoknak a <https://runner-cluj.vercel.app> címet add. A Vercel projekt ehhez a repóhoz van kötve, minden feltöltés magától élesedik. A `vercel.json` az `/api/` és `/j/` kéréseket a Cloudflare szerverre küldi, ezért az adatbázis és a titkok (Resend) ott maradnak. Ha a Cloudflare cím változik, a `vercel.json`-ban is írd át.
+
 ### 2. Tanári kódok emailben (Resend, ingyenes csomag)
 
 1. Regisztrálj a <https://resend.com> oldalon **azzal az email címmel, ahová a kódokat kéred**.
@@ -37,7 +42,7 @@ Amikor egy tanár megnyomja az **Ask for kód** gombot, emailt kapsz a nevével 
 
 ### 3. Android app
 
-1. Az appba a `https://runner.nemetimilan139.workers.dev` cím van beépítve. Ha a weboldal más címre költözik: GitHub → **Settings → Secrets and variables → Actions → Variables** → `RUNNER_URL`.
+1. Az appba a `https://runner-cluj.vercel.app` cím van beépítve. Ha a weboldal más címre költözik: GitHub → **Settings → Secrets and variables → Actions → Variables** → `RUNNER_URL`.
 2. Az APK magától elkészül, ha az app fájljai változnak; kézzel: **Actions → Android APK → Run workflow**. Kb. 15–25 perc.
 3. Letöltési link (ezt küldd a diákoknak, a weboldal „Letöltés” gombja is ide visz):
    <https://github.com/DevTop-dev/Runner/releases/latest/download/Runner.apk>
@@ -70,7 +75,7 @@ GitHub → **Actions → Secrets**: `ANDROID_KEYSTORE_BASE64` (a base64 szöveg)
 web/        weboldal (telefon + számítógép), a közös GPS-logika: web/geo.js
 server/     Cloudflare Worker + SQLite (Durable Object), tesztek: npm test
 app/        Android keret (Expo): natív futásmérés + a weboldal
-wrangler.toml, .github/workflows/
+wrangler.toml, vercel.json, .github/workflows/
 ```
 
 Titkokat soha ne tölts fel: ez a repó nyilvános.
