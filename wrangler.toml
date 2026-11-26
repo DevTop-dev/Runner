@@ -1,0 +1,24 @@
+# Runner – Cloudflare (ingyenes csomag): weboldal + szerver + adatbázis egyben
+name = "runner"
+main = "server/src/worker.js"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "web"
+run_worker_first = ["/api/*", "/j/*"]
+
+[[durable_objects.bindings]]
+name = "DB"
+class_name = "RunnerDB"
+
+[exports.RunnerDB]
+type = "durable-object"
+storage = "sqlite"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+# Titkok – SOHA ne ide írd (a repó nyilvános)! Cloudflare → runner → Settings → Variables and Secrets:
+#   RESEND_API_KEY  (email küldéshez)
+#   OWNER_EMAIL     (ide jönnek a tanári kódok)
+#   ESRI_KEY        (nem kötelező: saját ingyenes műholdtérkép-kulcs)

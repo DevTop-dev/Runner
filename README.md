@@ -1,1 +1,80 @@
 # Runner
+
+Ingyenes csoportos futóapp diákoknak és edzőknek **Kolozsváron**. Futni csak csoportban lehet.
+
+- **Android:** telepíthető app (APK), lezárt képernyőnél is mér, és értesítésben mutatja a távot, időt, sebességet.
+- **iPhone és számítógép:** ugyanaz a Runner a böngészőben.
+- **Nem kell hozzá Play Áruház, App Store, sem fizetés.**
+
+## Mit tud
+
+| Edző | Diák |
+|---|---|
+| Tanári kóddal regisztrál (a kód az üzemeltető emailjére érkezik) | Regisztrál, majd join kóddal vagy meghívó linkkel belép |
+| Csoportot hoz létre, megosztja a kódot / linket | Látja a feladatokat, az eredményeket és a streak ranglistát |
+| Középső **+** gomb: heti quest (táv vagy „a diák dönti el”, minimum sebesség, mettől–meddig) | **Futás indítása**: rajt és cél a műholdas térképen, ajánlott kolozsvári helyek |
+| Látja ki mennyit futott, és a lefutott útvonalat | Élő mérés, letérés-figyelmeztetés, **Beküldés** |
+| Aki lekési, arról üzenet jelenik meg a csoportban | Egy kihagyott quest nullázza a streaket |
+
+## Élesítés – egyszer kell megcsinálni
+
+### 1. Weboldal és szerver (Cloudflare, ingyenes csomag)
+
+1. Regisztrálj itt: <https://dash.cloudflare.com/sign-up>
+2. **Workers & Pages → Create → Import a repository** → kapcsold össze a GitHubot → válaszd a `runner` repót.
+3. A projekt neve legyen `runner`, a többi beállítást hagyd alapon → **Deploy**.
+4. Kapsz egy címet, például `https://runner.valami.workers.dev`. Ez már a működő weboldal.
+
+### 2. Tanári kódok emailben (Resend, ingyenes csomag)
+
+1. Regisztrálj a <https://resend.com> oldalon **azzal az email címmel, ahová a kódokat kéred**.
+2. Hozz létre egy API kulcsot (API Keys).
+3. Cloudflare → `runner` → **Settings → Variables and Secrets** → adj hozzá két **Secret** típusút:
+   - `RESEND_API_KEY` – a Resend kulcs
+   - `OWNER_EMAIL` – az email címed
+
+Amikor egy tanár megnyomja az **Ask for kód** gombot, emailt kapsz a nevével és a kóddal. Ha tényleg tanár, küldd el neki. A kód 7 napig, egyszer, és csak az ő email címével használható.
+
+### 3. Android app
+
+1. GitHub → ez a repó → **Settings → Secrets and variables → Actions → Variables → New repository variable**
+   - név: `RUNNER_URL`
+   - érték: a Cloudflare-es címed (`https://runner.valami.workers.dev`)
+2. **Actions → Android APK → Run workflow**. Kb. 15–25 perc.
+3. Letöltési link (ezt küldd a diákoknak, a weboldal „Letöltés” gombja is ide visz):
+   <https://github.com/DevTop-dev/runner/releases/latest/download/Runner.apk>
+
+Ha a `RUNNER_URL` nincs beállítva a fordításkor, az app az első indításkor megkérdezi a címet.
+
+### 4. Saját aláírókulcs (ajánlott, mielőtt kiosztod az appot)
+
+Alapból az APK a React Native sablon **nyilvános teszt-kulcsával** készül: telepíthető, de más is tudna ugyanezzel a kulccsal „frissítést” aláírni. Saját kulcs (bármelyik gépen, ahol van Java):
+
+```bash
+keytool -genkeypair -v -keystore runner.keystore -alias runner -keyalg RSA -keysize 2048 -validity 10000
+base64 -w0 runner.keystore   # Macen: base64 -i runner.keystore
+```
+
+GitHub → **Actions → Secrets**: `ANDROID_KEYSTORE_BASE64` (a base64 szöveg), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`runner`). A kulcsfájlt és a jelszót őrizd meg, a repóba **ne** töltsd fel. Ha később váltasz kulcsot, a felhasználóknak törölniük és újra telepíteniük kell az appot.
+
+## Jó tudni
+
+- **Android 2027-től:** a Google ellenőrzött fejlesztőt kér a Play Áruházon kívüli appokhoz is. Ellenőrzés nélkül telepítéskor a telefon egy egyszeri, 24 órás várakozással járó beállítást kérhet. Van ingyenes, korlátozott terjesztésű fiók is (néhány tucat eszközre): <https://developer.android.com/developer-verification>
+- **Böngészőben (iPhone is)** futás közben a képernyőnek bekapcsolva kell maradnia. Lezárt képernyős mérés csak az Android appban van.
+- **Műholdkép:** Esri. Ha sok a felhasználó, vagy az Esri korlátozza a kulcs nélküli elérést, csinálj ingyenes ArcGIS Location Platform kulcsot, és add meg `ESRI_KEY` néven a Cloudflare-ben.
+- **Útvonaltervező:** a FOSSGIS ingyenes OpenStreetMap szervere. Ha nem elérhető, egyenes vonalakkal lehet tervezni.
+- **Csalás ellen** a szerver újraszámolja a futást (túl gyors mozgás, Kolozsváron kívül, határidő, hamis helyadat Androidon). Ez nem tökéletes, böngészőből könnyebb kijátszani.
+- A GPS pontossága a telefontól és a környezettől függ. Az ajánlott futóhelyek koordinátái közelítőek.
+- Elfelejtett jelszó visszaállítása még nincs.
+- Gyerekek adatait kezeli: az iskolával / szülőkkel egyeztess, és olvasd el a `web/adatvedelem.html` tájékoztatót.
+
+## Fejlesztőknek
+
+```
+web/        weboldal (telefon + számítógép), a közös GPS-logika: web/geo.js
+server/     Cloudflare Worker + SQLite (Durable Object), tesztek: npm test
+app/        Android keret (Expo): natív futásmérés + a weboldal
+wrangler.toml, .github/workflows/
+```
+
+Titkokat soha ne tölts fel: ez a repó nyilvános.
