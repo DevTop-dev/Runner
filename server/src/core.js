@@ -145,20 +145,34 @@ export function createApp(db, env, { now = () => Date.now(), send = fetch } = {}
   }
 
   async function sendTeacherCode(who, mail, code) {
-    if (!env.RESEND_API_KEY || !env.OWNER_EMAIL) bad('Az email küldés nincs beállítva a szerveren.', 503);
+    const key = String(env.RESEND_API_KEY || '').trim(), owner = String(env.OWNER_EMAIL || '').trim();
+    if (!key || !owner) bad(`Az email küldés nincs beállítva a szerveren (hiányzik: ${[!key && 'RESEND_API_KEY', !owner && 'OWNER_EMAIL'].filter(Boolean).join(', ')}).`, 503);
     const res = await send('https://api.resend.com/emails', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      // a Resend a User-Agent nélküli kérést 403-mal elutasítja, a Cloudflare pedig magától nem küld ilyet
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'User-Agent': 'Runner/1.0' },
       body: JSON.stringify({
         from: env.MAIL_FROM || 'Runner <onboarding@resend.dev>',
-        to: [env.OWNER_EMAIL],
+        to: [owner],
         subject: `Runner tanári kód – ${who}`,
         text: `Tanári regisztrációt kér:\n\nNév: ${who}\nEmail: ${mail}\n\nKód: ${code}\n\n` +
           `Ha ismered és tényleg tanár/edző, küldd el neki ezt a kódot. 7 napig érvényes, és csak a fenti email címmel működik.\n` +
           `Ha nem ismered, ne csinálj semmit.`,
       }),
     });
-    if (!res.ok) bad('Nem sikerült elküldeni az emailt. Próbáld később.', 502);
+    if (res.ok) return;
+    const detail = await res.text().catch(() => '');
+    console.error('Resend hiba', res.status, detail); // a részletek csak a Cloudflare naplóban látszanak
+    bad(`Nem sikerült elküldeni az emailt: ${mailProblem(res.status, detail)}`, 502);
+  }
+
+  // rövid ok a képernyőre; email címet és kulcsot nem árulhat el
+  function mailProblem(status, detail) {
+    if (/testing emails|verify a domain|domain is not verified/i.test(detail)) return 'az OWNER_EMAIL nem egyezik a Resend-fiók email címével.';
+    if (status === 401 || /api key/i.test(detail)) return 'hibás a RESEND_API_KEY.';
+    if (status === 422) return 'a Resend nem fogadta el a címet, ellenőrizd az OWNER_EMAIL értékét.';
+    if (status === 429) return 'elfogyott a Resend kerete, próbáld később.';
+    return `a Resend hibát adott (${status}).`;
   }
 
   function dropMember(teamId, userId) {
@@ -178,10 +192,15 @@ export function createApp(db, env, { now = () => Date.now(), send = fetch } = {}
     const first = str(body.firstName, 'Keresztnév'), last = str(body.lastName, 'Vezetéknév'), mail = email(body.email);
     if (db.get('SELECT 1 AS x FROM users WHERE email=?', mail)) bad('Ezzel az emaillel már van fiók.', 409);
     limit(`code-ip:${ip}`, 20, HOUR);
-    limit(`code-mail:${mail}`, 3, HOUR);
+    limit(`code-to:${mail}`, 3, HOUR);
     limit('code-all', 50, DAY);
     const code = randomCode(8), hash = await sha256(`${mail}:${code}`);
-    await sendTeacherCode(`${last} ${first}`, mail, code);
+    try {
+      await sendTeacherCode(`${last} ${first}`, mail, code);
+    } catch (e) {
+      db.run('UPDATE rate SET n=n-1 WHERE k IN (?,?) AND n>0', `code-to:${mail}`, 'code-all');
+      throw e;
+    }
     db.run('INSERT OR REPLACE INTO teacher_codes(email,code,expires,tries) VALUES(?,?,?,0)', mail, hash, now() + 7 * DAY);
     return { ok: true };
   }, true);

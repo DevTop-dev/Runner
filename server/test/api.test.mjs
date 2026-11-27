@@ -211,3 +211,27 @@ test('főoldal: a diák látja a streakjét és a teendőjét, a tanár nem kap 
   const coach = await s.call('GET', '/groups', null, g.coach);
   assert.equal(coach.data.groups[0].stats, undefined);
 });
+
+test('tanári kód: User-Agent megy a Resendnek, a hiba oka látszik, és nem fogy a keret', async () => {
+  const seen = [];
+  let reply = { ok: false, status: 403, text: async () => '{"message":"You can only send testing emails to your own email address (titok@example.com)."}' };
+  const app = createApp(memoryDb(), { RESEND_API_KEY: ' kulcs\n', OWNER_EMAIL: 'titok@example.com ' }, { send: async (_u, o) => { seen.push(o); return reply; } });
+  const ask = async () => {
+    const r = await app.handle(new Request('http://x/api/auth/teacher-code', { method: 'POST', body: JSON.stringify({ firstName: 'A', lastName: 'B', email: 'a@example.com' }) }));
+    return { status: r.status, ...(await r.json()) };
+  };
+  const log = console.error; console.error = () => {};
+  try {
+    for (let i = 0; i < 5; i++) {
+      const r = await ask();
+      assert.equal(r.status, 502); assert.match(r.error, /OWNER_EMAIL/); assert.doesNotMatch(r.error, /titok/);
+    }
+    reply = { ok: false, status: 401, text: async () => '{"message":"API key is invalid"}' };
+    assert.match((await ask()).error, /RESEND_API_KEY/);
+  } finally { console.error = log; }
+  reply = { ok: true };
+  assert.equal((await ask()).status, 200);
+  assert.equal(seen.at(-1).headers['User-Agent'], 'Runner/1.0');
+  assert.equal(seen.at(-1).headers.Authorization, 'Bearer kulcs');
+  assert.deepEqual(JSON.parse(seen.at(-1).body).to, ['titok@example.com']);
+});
