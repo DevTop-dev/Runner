@@ -1,6 +1,7 @@
 // Saját, könnyű műholdas térkép: nincs külső könyvtár és nem kell bankkártyás Google-fiók.
 import { CLUJ } from '../geo.js';
 import { getConfig } from './api.js';
+import { t } from './lang.js';
 import { h, icon } from './ui.js';
 
 const NS = 'http://www.w3.org/2000/svg', MIN_Z = 12, MAX_Z = 19, MAX_TILE_Z = 18;
@@ -15,13 +16,13 @@ export function createMap({ onTap, onDrag, center = [CLUJ.center.latitude, CLUJ.
   const svg = document.createElementNS(NS, 'svg');
   const credit = h('div', { class: 'credit' });
   const zoomBox = h('div', { class: 'zoom' },
-    h('button', { type: 'button', 'aria-label': 'Nagyítás', onclick: () => zoomBy(1) }, icon('plus', 18)),
-    h('button', { type: 'button', 'aria-label': 'Kicsinyítés', onclick: () => zoomBy(-1) }, icon('minus', 18)));
+    h('button', { type: 'button', 'aria-label': t('map.zoomIn'), onclick: () => zoomBy(1) }, icon('plus', 18)),
+    h('button', { type: 'button', 'aria-label': t('map.zoomOut'), onclick: () => zoomBy(-1) }, icon('minus', 18)));
   const el = h('div', { class: 'map', 'data-testid': 'map' }, tileLayer, svg, zoomBox, credit);
   let c = { lat: center[0], lng: center[1] }, z = zoom, template = null, data = {}, pendingFit = null, queued = false;
   const tiles = new Map();
 
-  getConfig().then((cfg) => { template = cfg.tiles; credit.textContent = cfg.attribution; draw(); });
+  getConfig().then((cfg) => { template = cfg.tiles; credit.textContent = `${t('map.credit')} ${cfg.attribution}`; draw(); });
 
   const size = () => [el.clientWidth, el.clientHeight];
   function limit() {
@@ -86,9 +87,9 @@ export function createMap({ onTap, onDrag, center = [CLUJ.center.latitude, CLUJ.
     if (data.me) pin(data.me, '', 'me', 9);
     for (const p of data.places || []) pin([p.lat, p.lng], '★', 'place', 12, p.onclick);
     (data.points || []).forEach((p, i, all) => {
-      if (i === 0) pin(p, 'R', 'start'); else if (i === all.length - 1) pin(p, 'C', 'finish'); else pin(p, '', 'mid', 6);
+      if (i === 0) pin(p, t('pin.start'), 'start'); else if (i === all.length - 1) pin(p, t('pin.finish'), 'finish'); else pin(p, '', 'mid', 6);
     });
-    if (!data.points?.length && data.plan?.length > 1) pin(data.plan[0], 'R', 'start');
+    if (!data.points?.length && data.plan?.length > 1) pin(data.plan[0], t('pin.start'), 'start');
     svg.replaceChildren(...out);
   }
 

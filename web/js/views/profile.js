@@ -1,5 +1,6 @@
 import { api, getConfig, native, session, store } from '../api.js';
-import { btn, card, dialog, h, icon, toast } from '../ui.js';
+import { btn, card, dialog, h, icon, langSwitch, toast } from '../ui.js';
+import { personName, t } from '../lang.js';
 import { tracker } from '../tracker.js';
 
 export function profile({ nav, user }) {
@@ -8,22 +9,23 @@ export function profile({ nav, user }) {
   return {
     tab: 'profile',
     el: h('div', { class: 'page narrow' },
-      h('div', { class: 'profile-head' }, h('div', { class: 'avatar xl' }, user.firstName.charAt(0).toUpperCase()), h('h1', {}, `${user.lastName} ${user.firstName}`), h('span', { class: 'tag' }, user.role === 'teacher' ? 'Tanár' : 'Student')),
-      card(row('Email', user.email), user.age ? row('Életkor', `${user.age} év`) : null, user.school ? row('Iskola / osztály', user.school) : null),
-      native ? null : h('a', { class: 'btn ghost wide', href: '#/download' }, icon('download', 20), h('span', {}, 'App letöltése')),
-      h('a', { class: 'btn ghost wide', href: '/adatvedelem.html' }, icon('lock', 20), h('span', {}, 'Adatvédelem')),
-      btn('Kijelentkezés', async () => {
+      h('div', { class: 'profile-head' }, h('div', { class: 'avatar xl' }, user.firstName.charAt(0).toUpperCase()), h('h1', {}, personName(user.firstName, user.lastName)), h('span', { class: 'tag' }, t(user.role))),
+      card(row(t('email'), user.email), user.age ? row(t('age'), t('age.value', { n: user.age })) : null, user.school ? row(t('school'), user.school) : null),
+      card(h('div', { class: 'row between' }, h('b', {}, t('language')), langSwitch())),
+      native ? null : h('a', { class: 'btn ghost wide', href: '#/download' }, icon('download', 20), h('span', {}, t('nav.download'))),
+      h('a', { class: 'btn ghost wide', href: '/privacy.html' }, icon('lock', 20), h('span', {}, t('privacy'))),
+      btn(t('logout'), async () => {
         const snap = await tracker.snapshot().catch(() => null);
-        if (snap && !(await dialog({ title: 'Beküldetlen futás', text: 'Ha kijelentkezel, a folyamatban lévő vagy beküldetlen futás elvész.', yes: 'Kijelentkezés' }))) return;
+        if (snap && !(await dialog({ title: t('unsent.title'), text: t('unsent.text'), yes: t('logout') }))) return;
         await api('/auth/logout', {}).catch(() => {});
         await leave();
       }, { kind: 'primary wide', icon: 'logout' }),
-      btn('Fiók törlése', async () => {
-        const password = await dialog({ title: 'Fiók törlése', yes: 'Végleges törlés', input: { type: 'password', label: 'Jelszó' },
-          text: user.role === 'teacher' ? 'A fiókod, a csoportjaid és minden eredmény végleg törlődik.' : 'A fiókod és minden futásod végleg törlődik.' });
+      btn(t('account.delete'), async () => {
+        const password = await dialog({ title: t('account.delete'), yes: t('account.delete.final'), input: { type: 'password', label: t('password') },
+          text: t(user.role === 'teacher' ? 'account.delete.teacher' : 'account.delete.student') });
         if (password === false) return;
         await api('/me/delete', { password });
-        toast('A fiók törölve.');
+        toast(t('account.deleted'));
         await leave();
       }, { kind: 'link', icon: 'trash' })),
   };
@@ -35,10 +37,11 @@ export async function download({ nav }) {
   return {
     tab: 'profile',
     el: h('div', { class: 'page narrow' },
-      h('header', { class: 'top' }, btn('', () => nav.back(session.token ? 'profile' : ''), { kind: 'ghost round', icon: 'back', 'aria-label': 'Vissza' }), h('h1', {}, 'Runner letöltése')),
-      platform('phone', 'Android', ['Nyomd meg a letöltés gombot.', 'Nyisd meg a letöltött Runner.apk fájlt.', 'Ha a telefon kéri, engedélyezd a telepítést ebből a forrásból.', 'Újabb Androidon (2027-től) a telefon egy egyszeri, akár 24 órás biztonsági beállítást is kérhet.'],
-        h('a', { class: 'btn primary big wide', href: cfg.apkUrl }, icon('download', 20), h('span', {}, 'APK letöltése'))),
-      platform('phone', 'iPhone', ['Nyisd meg ezt az oldalt Safariban.', 'Koppints a Megosztás gombra.', 'Válaszd: „Főképernyőhöz adás”.', 'Futás indítása után nyomd meg a „Zseb mód” gombot, és ne zárd le a telefont.']),
-      platform('desktop', 'Számítógép', ['Nincs mit telepíteni: itt, a böngészőben minden elérhető.', 'Futni telefonnal érdemes, a gép helymeghatározása nem elég pontos.'])),
+      h('div', { class: 'welcome-top' }, langSwitch()),
+      h('header', { class: 'top' }, btn('', () => nav.back(session.token ? 'profile' : ''), { kind: 'ghost round', icon: 'back', 'aria-label': t('back') }), h('h1', {}, t('dl.title'))),
+      platform('phone', 'Android', [1, 2, 3, 4].map((n) => t(`dl.android.${n}`)),
+        h('a', { class: 'btn primary big wide', href: cfg.apkUrl }, icon('download', 20), h('span', {}, t('dl.apk')))),
+      platform('phone', 'iPhone', [1, 2, 3, 4].map((n) => t(`dl.iphone.${n}`))),
+      platform('desktop', t('computer'), [t('dl.computer.1'), t('dl.computer.2')])),
   };
 }

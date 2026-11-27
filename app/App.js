@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Pressable, Share, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
-import { discardRun, finishRun, getPoints, locate, resumeRun, snapshot, startRun } from './src/tracker';
+import { discardRun, finishRun, getPoints, locate, resumeRun, say, setLanguage, snapshot, startRun } from './src/tracker';
 
 const BUILT_IN = clean(Constants.expoConfig?.extra?.serverUrl || '');
 const ORANGE = '#FF6B00';
@@ -18,6 +18,7 @@ function clean(url) {
 
 // Csak ezeket kérheti a weboldal a telefontól
 const COMMANDS = {
+  lang: (args) => setLanguage(args),
   locate: () => locate(),
   start: (args) => startRun(args),
   snapshot: () => snapshot(),
@@ -38,11 +39,11 @@ function Setup({ onSave }) {
   return (
     <View style={s.center}>
       <Text style={s.title}>RUNNER</Text>
-      <Text style={s.text}>Írd be a Runner szerver címét (az edződtől vagy az üzemeltetőtől kapod).</Text>
+      <Text style={s.text}>{say('n.setup')}</Text>
       <TextInput style={s.input} value={text} onChangeText={setText} autoCapitalize="none" autoCorrect={false}
         keyboardType="url" placeholder="runner.valami.workers.dev" placeholderTextColor="#7A4A20" />
       {error ? <Text style={s.text}>{error}</Text> : null}
-      <Button title="Mentés" onPress={() => (clean(text) ? onSave(clean(text)) : setError('Hibás cím.'))} />
+      <Button title={say('n.save')} onPress={() => (clean(text) ? onSave(clean(text)) : setError(say('n.badUrl')))} />
     </View>
   );
 }
@@ -82,7 +83,7 @@ function Shell() {
     if (message.cmd === 'exit') { BackHandler.exitApp(); return; }
     let reply;
     try {
-      if (!Object.prototype.hasOwnProperty.call(COMMANDS, message.cmd)) throw new Error('Ismeretlen parancs.');
+      if (!Object.prototype.hasOwnProperty.call(COMMANDS, message.cmd)) throw new Error(say('n.unknown'));
       reply = { id: message.id, ok: true, data: (await COMMANDS[message.cmd](message.args || {})) ?? null };
     } catch (e) { reply = { id: message.id, ok: false, error: e.message }; }
     run(`window.__runnerReply && window.__runnerReply(${JSON.stringify(reply)})`);
@@ -93,9 +94,9 @@ function Shell() {
     return (
       <View style={s.center}>
         <Text style={s.title}>RUNNER</Text>
-        <Text style={s.text}>Nem érem el a szervert. Ellenőrizd az internetet. A folyamatban lévő futás mérése közben is megy tovább.</Text>
-        <Button title="Újra" onPress={() => { setFailed(false); setAttempt(attempt + 1); }} />
-        {!BUILT_IN ? <Button title="Szerver címének módosítása" onPress={() => { Storage.removeItemSync('server'); setServer(''); setFailed(false); }} /> : null}
+        <Text style={s.text}>{say('n.offline')}</Text>
+        <Button title={say('retry')} onPress={() => { setFailed(false); setAttempt(attempt + 1); }} />
+        {!BUILT_IN ? <Button title={say('n.changeUrl')} onPress={() => { Storage.removeItemSync('server'); setServer(''); setFailed(false); }} /> : null}
       </View>
     );
   }

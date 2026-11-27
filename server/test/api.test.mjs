@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp, GRACE } from '../src/core.js';
 import { createTracker, evaluateRun, distanceToPath, meters } from '../../web/geo.js';
+import { LANGS, pickLang, STRINGS } from '../../web/i18n.js';
 import { memoryDb } from './db.mjs';
 import { simulate } from './sim.mjs';
 
@@ -146,7 +147,7 @@ test('szabad táv: a diák dönt, de legalább 200 m', async () => {
 test('határidő utáni futás nem számít', () => {
   const t = T0, pts = simulate({ seconds: 750, t0: t });
   const r = evaluateRun(pts, { distanceM: 2000, startAt: t, endAt: t + 600e3 }, null, t + HOUR);
-  assert.equal(r.ok, false); assert.match(r.reason, /határidő/);
+  assert.equal(r.ok, false); assert.equal(r.reason.key, 'eval.late');
 });
 test('ha a cél után sétál és később állítja le, a célig mért eredmény számít', () => {
   const t = T0, quick = simulate({ seconds: 750, speed: 3, t0: t });
@@ -154,7 +155,7 @@ test('ha a cél után sétál és később állítja le, a célig mért eredmén
   const idle = Array.from({ length: 900 }, (_, i) => [end[0] + (i + 1) * 1000, end[1], end[2], 5, 0, 0]);
   const q = { distanceM: 2000, minKmh: 9, startAt: t, endAt: t + HOUR };
   const r = evaluateRun([...quick, ...idle], q, null, t + HOUR);
-  assert.equal(r.ok, true, r.reason); assert.ok(r.avgKmh >= 9); assert.ok(r.duration < 750e3);
+  assert.equal(r.ok, true, r.reason?.key); assert.ok(r.avgKmh >= 9); assert.ok(r.duration < 750e3);
 });
 test('eltávolított diák eredményei eltűnnek a csoportból', async () => {
   const s = setup(), g = await group(s), a = await student(s, 1);
@@ -234,4 +235,54 @@ test('tanári kód: User-Agent megy a Resendnek, a hiba oka látszik, és nem fo
   assert.equal(seen.at(-1).headers['User-Agent'], 'Runner/1.0');
   assert.equal(seen.at(-1).headers.Authorization, 'Bearer kulcs');
   assert.deepEqual(JSON.parse(seen.at(-1).body).to, ['titok@example.com']);
+});
+
+test('minden felirat megvan mindhárom nyelven, azonos helyőrzőkkel', () => {
+  const holes = (s) => [...new Set(s.match(/\{\w+\}/g) || [])].sort().join();
+  for (const [key, texts] of Object.entries(STRINGS)) {
+    assert.equal(texts.length, LANGS.length, key);
+    assert.ok(texts.every((x) => x.trim()), key);
+    assert.equal(new Set(texts.map(holes)).size, 1, key);
+    for (const text of texts.slice(1)) assert.doesNotMatch(text, /[őűŐŰ]/, key);
+  }
+  assert.equal(pickLang('ro-RO'), 'ro'); assert.equal(pickLang(null, ['de-DE', 'hu']), 'hu'); assert.equal(pickLang('fr'), 'en');
+});
+
+test('a hibák, az üzenetek, a nevek és az értékelés mindenkinek a saját nyelvén jön', async () => {
+  const db = memoryDb(); let clock = T0; const mails = [];
+  const app = createApp(db, { RESEND_API_KEY: 'x', OWNER_EMAIL: 'tulaj@example.com' }, { now: () => clock, send: async (_u, o) => { mails.push(JSON.parse(o.body)); return { ok: true }; } });
+  const s = { app, mails, tick: (ms) => { clock += ms; }, now: () => clock };
+  s.call = async (method, path, body, token, lang) => {
+    const res = await app.handle(new Request(`https://k.test/api${path}`, { method, body: body ? JSON.stringify(body) : undefined,
+      headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(lang ? { 'x-lang': lang } : {}) } }));
+    return { status: res.status, data: await res.json() };
+  };
+  const login = (lang) => s.call('POST', '/auth/login', { email: 'nincs@example.com', password: 'rossz1234' }, null, lang);
+  assert.equal((await login('en')).data.error, 'Wrong email or password.');
+  assert.equal((await login('ro')).data.error, 'Email sau parolă greșită.');
+  assert.equal((await login()).data.error, 'Hibás email vagy jelszó.');
+  assert.equal((await s.call('POST', '/auth/teacher-code', { firstName: '', lastName: 'B', email: 'a@example.com' }, null, 'en')).data.error, 'First name: must be 1–60 characters.');
+
+  const g = await group(s), kid = await student(s, 1), idle = await student(s, 2);
+  for (const t of [kid, idle]) await s.call('POST', '/join', { code: g.join }, t);
+  const qid = await quest(s, g, { title: 'Heti futás', minKmh: 8 });
+  const short = await s.call('POST', `/quests/${qid}/runs`, runData(s, { seconds: 400 }), kid, 'en');
+  assert.match(short.data.error, /^Distance not reached: \d+ m \/ 2000 m\.$/);
+  assert.equal((await s.call('POST', `/quests/${qid}/runs`, runData(s), kid)).status, 200);
+  s.tick(DAY + GRACE);
+  // régi, magyar szövegként mentett üzenet
+  db.run('INSERT INTO messages(team_id,kind,text,created) VALUES(?,?,?,?)', g.id, 'join', 'Diák Régi csatlakozott a csoporthoz.', s.now());
+
+  const view = async (lang) => (await s.call('GET', `/groups/${g.id}`, null, g.coach, lang)).data;
+  const en = await view('en'), texts = en.messages.map((m) => m.text).join('\n');
+  assert.match(texts, /D2 Diák missed “Weekly run”\. Their streak has been reset\./);
+  assert.match(texts, /D1 Diák completed “Weekly run” – [\d.]+ km/);
+  assert.match(texts, /New running quest: “Weekly run” – 2 km, min\. 8 km\/h\./);
+  assert.match(texts, /Diák Régi joined the group\./);
+  assert.doesNotMatch(texts, /csatlakozott|megcsinálta|futás|sorozat|szabad/);
+  assert.equal(en.quests[0].title, 'Weekly run');
+  assert.ok(en.members.some((m) => m.name === 'D1 Diák'));
+  const ro = await view('ro');
+  assert.match(ro.messages.map((m) => m.text).join('\n'), /Diák D2 nu a făcut: „Alergarea săptămânii”/);
+  assert.match((await view('hu')).messages.map((m) => m.text).join('\n'), /Diák D2 nem csinálta meg/);
 });

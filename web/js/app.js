@@ -1,6 +1,7 @@
 import { api, native, session, store } from './api.js';
 import { h, icon, toast } from './ui.js';
 import { tracker } from './tracker.js';
+import { applyDocument, lang, t } from './lang.js';
 import { login, role, signupStudent, signupTeacher, welcome, join } from './views/auth.js';
 import { home } from './views/home.js';
 import { group, newQuest } from './views/group.js';
@@ -37,9 +38,9 @@ export const nav = {
   },
 };
 
-const NAV = [['home', 'Főoldal', 'home'], ['places', 'Futóhelyek', 'map'], ['profile', 'Profil', 'user']];
+const NAV = [['home', 'home', 'home'], ['places', 'nav.places', 'map'], ['profile', 'nav.profile', 'user']]; // [útvonal, felirat kulcsa, ikon]
 const brand = () => h('a', { class: 'brand', href: '#/home' }, h('img', { src: '/icons/logo.svg', alt: '' }), h('span', {}, 'Runner'));
-const links = (active) => NAV.map(([to, label, ic]) => h('a', { href: `#/${to}`, class: active === to ? 'on' : '' }, icon(ic), h('span', {}, label)));
+const links = (active) => NAV.map(([to, label, ic]) => h('a', { href: `#/${to}`, class: active === to ? 'on' : '' }, icon(ic), h('span', {}, t(label))));
 
 // merre csússzon az új oldal: a menüpontok között a sorrendjük szerint, máskülönben előre vagy vissza
 function direction(path, d, back) {
@@ -55,9 +56,9 @@ function slide(dir, swap) {
   const html = document.documentElement;
   if (document.startViewTransition) {
     html.dataset.slide = dir;
-    const t = document.startViewTransition(swap);
-    t.ready.catch(() => {});
-    t.finished.finally(() => { if (html.dataset.slide === dir) delete html.dataset.slide; });
+    const transition = document.startViewTransition(swap);
+    transition.ready.catch(() => {});
+    transition.finished.finally(() => { if (html.dataset.slide === dir) delete html.dataset.slide; });
     return undefined;
   }
   swap();
@@ -90,8 +91,8 @@ async function render() {
   try {
     page = await view({ nav, params: match.slice(1), user: session.user });
   } catch (e) {
-    page = { el: h('div', { class: 'empty' }, icon('x', 40), h('h3', {}, 'Hoppá'), h('p', {}, e.message),
-      h('button', { class: 'btn primary', onclick: render }, h('span', {}, 'Újra')), h('a', { class: 'btn ghost', href: '#/home' }, h('span', {}, 'Főoldal'))) };
+    page = { el: h('div', { class: 'empty' }, icon('x', 40), h('h3', {}, t('oops')), h('p', {}, e.message),
+      h('button', { class: 'btn primary', onclick: render }, h('span', {}, t('retry'))), h('a', { class: 'btn ghost', href: '#/home' }, h('span', {}, t('home')))) };
   }
   clearTimeout(slow);
   if (mine === version) document.documentElement.classList.remove('waiting');
@@ -106,7 +107,7 @@ async function render() {
     if (mine !== version) return;
     document.body.className = [native ? 'native' : '', shell ? 'shell' : full ? 'full' : 'landing'].join(' ');
     root.replaceChildren(...(shell
-      ? [h('aside', {}, brand(), h('nav', {}, links(page.tab)), native ? null : h('a', { class: 'get', href: '#/download' }, icon('download'), h('span', {}, 'App letöltése'))),
+      ? [h('aside', {}, brand(), h('nav', {}, links(page.tab)), native ? null : h('a', { class: 'get', href: '#/download' }, icon('download'), h('span', {}, t('nav.download')))),
         h('main', {}, page.el), h('nav', { class: 'tabs' }, links(page.tab))]
       : [h('main', {}, page.el)]));
     window.scrollTo(0, 0);
@@ -117,7 +118,22 @@ async function render() {
 
 window.addEventListener('popstate', render);
 
+// nyelvváltás: az oldal újrarajzolódik, a beírt adatok megmaradnak
+window.addEventListener('runner-lang', async () => {
+  const typed = [...root.querySelectorAll('input[name], textarea[name]')].map((i) => [i.name, i.value, i.checked]);
+  tracker.setLang(lang);
+  await render();
+  for (const [name, value, checked] of typed) {
+    const input = root.querySelector(`[name="${CSS.escape(name)}"]`);
+    if (!input) continue;
+    input.value = value; input.checked = checked;
+    input.dispatchEvent(new Event('input'));
+  }
+});
+
 (async () => {
+  applyDocument();
+  tracker.setLang(lang);
   const invite = location.hash.match(/^#\/join\/([A-Za-z0-9]{8})$/);
   if (invite) store.set('invite', invite[1].toUpperCase());
   if (session.token) {
@@ -130,4 +146,4 @@ window.addEventListener('popstate', render);
   render();
   if ('serviceWorker' in navigator && !native && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
 })();
-window.addEventListener('unhandledrejection', (e) => toast(e.reason?.message || 'Váratlan hiba', 'err'));
+window.addEventListener('unhandledrejection', (e) => toast(e.reason?.message || t('unexpected'), 'err'));

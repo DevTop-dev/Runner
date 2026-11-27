@@ -16,4 +16,4 @@ jobs:
       - name: Szerver és GPS tesztek
         run: node --test server/test/api.test.mjs
       - name: Szintaxis ellenőrzés
-        run: for f in web/geo.js web/sw.js web/js/*.js web/js/views/*.js server/src/*.js; do node --check "$f"; done
+        run: for f in web/geo.js web/i18n.js web/sw.js web/js/*.js web/js/views/*.js server/src/*.js; do node --check "$f"; done

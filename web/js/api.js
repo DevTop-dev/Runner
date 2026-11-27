@@ -1,3 +1,5 @@
+import { lang, t } from './lang.js';
+
 export const native = typeof window !== 'undefined' && !!window.ReactNativeWebView;
 
 const memory = {};
@@ -19,15 +21,15 @@ export async function api(path, body) {
   try {
     res = await fetch(`/api${path}`, {
       method: body === undefined ? 'GET' : 'POST',
-      headers: { 'content-type': 'application/json', ...(session.token ? { authorization: `Bearer ${session.token}` } : {}) },
+      headers: { 'content-type': 'application/json', 'x-lang': lang, ...(session.token ? { authorization: `Bearer ${session.token}` } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(25000),
     });
-  } catch { throw new Error('Nincs internetkapcsolat, vagy a szerver nem elérhető.'); }
+  } catch { throw new Error(t('offline')); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && session.token) { session.clear(); location.hash = '#/'; }
-    throw Object.assign(new Error(data.error || `Hiba (${res.status})`), { status: res.status });
+    throw Object.assign(new Error(data.error || t('errorCode', { status: res.status })), { status: res.status });
   }
   return data;
 }
@@ -37,7 +39,7 @@ export async function getConfig() {
   if (!config) config = await api('/config').catch(() => null);
   return config || {
     tiles: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    attribution: 'Műhold: Powered by Esri — Esri, Maxar, Earthstar Geographics',
+    attribution: 'Powered by Esri — Esri, Maxar, Earthstar Geographics',
     apkUrl: 'https://github.com/DevTop-dev/Runner/releases/latest/download/Runner.apk',
   };
 }

@@ -14,11 +14,11 @@ run('npx expo install expo-location expo-task-manager expo-notifications expo-sq
 
 for (const extra of ['app.json', 'App.tsx', 'index.ts']) rmSync(join(out, extra), { force: true });
 for (const item of ['App.js', 'index.js', 'app.config.js', 'src', 'assets']) cpSync(join(app, item), join(out, item), { recursive: true });
-// a GPS-számítás ugyanaz a fájl, mint a weboldalon és a szerveren
-cpSync(join(root, 'web', 'geo.js'), join(out, 'src', 'geo.js'));
+// a GPS-számítás és a fordítások ugyanazok a fájlok, mint a weboldalon és a szerveren
+for (const shared of ['geo.js', 'i18n.js']) cpSync(join(root, 'web', shared), join(out, 'src', shared));
 
 const pkg = JSON.parse(readFileSync(join(out, 'package.json'), 'utf8'));
 pkg.name = 'runner';
 pkg.main = 'index.js';
 writeFileSync(join(out, 'package.json'), `${JSON.stringify(pkg, null, 2)}\n`);
-console.log('\nKész: build/');
+console.log('\nDone: build/');

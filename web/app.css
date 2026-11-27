@@ -115,7 +115,13 @@ fieldset { border: 0; display: flex; flex-direction: column; gap: 8px; min-width
 
 /* belépés */
 .auth { max-width: 440px; margin: 0 auto; padding: 18px 22px 96px; display: flex; flex-direction: column; gap: 16px; }
-.auth .back { align-self: flex-start; border: 0; padding-left: 0; }
+.auth-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.auth .back { border: 0; padding-left: 0; }
+.welcome-top { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.langs { display: inline-flex; flex: none; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 99px; background: var(--black); }
+.langs button { border: 0; border-radius: 99px; min-width: 40px; padding: 7px 10px; background: transparent; color: var(--dim); font: 800 12.5px system-ui, sans-serif; cursor: pointer; }
+.langs button.on { background: var(--orange); color: var(--black); }
+.month::first-letter { text-transform: uppercase; }
 .auth .logo { justify-content: center; }
 .auth h1, .auth .sub { text-align: center; }
 .choice { display: flex; align-items: center; gap: 16px; width: 100%; padding: 24px 20px; border-radius: 20px; border: 0; cursor: pointer; text-align: left; color: var(--black); background: linear-gradient(135deg, var(--orange2), var(--orange)); box-shadow: 0 16px 34px -18px rgba(255,107,0,.9); }

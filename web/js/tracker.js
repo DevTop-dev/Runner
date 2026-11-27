@@ -1,6 +1,7 @@
 // Futásmérés. Android appban a natív rész méri (lezárt képernyőnél is), böngészőben a lap.
 import { createTracker } from '../geo.js';
 import { native, store } from './api.js';
+import { t } from './lang.js';
 
 function nativeTracker() {
   let seq = 0;
@@ -14,20 +15,22 @@ function nativeTracker() {
   const call = (cmd, args) => new Promise((resolve, reject) => {
     const id = ++seq;
     waiting.set(id, { resolve, reject });
-    setTimeout(() => { if (waiting.delete(id)) reject(new Error('Az app nem válaszolt.')); }, 90000);
+    setTimeout(() => { if (waiting.delete(id)) reject(new Error(t('app.noReply'))); }, 90000);
     window.ReactNativeWebView.postMessage(JSON.stringify({ id, cmd, args }));
   });
   return {
     locate: () => call('locate'), start: (o) => call('start', o), snapshot: () => call('snapshot'),
     points: () => call('points'), finish: () => call('finish'), discard: () => call('discard'),
     share: (text) => call('share', { text }),
+    // a régi telepített app ezt még nem ismeri, ezért a hibát elnyeljük
+    setLang: (code) => call('lang', { lang: code }).catch(() => {}),
   };
 }
 
 function browserTracker() {
   let run = null, live = null, points = [], watch = null, lock = null, saved = 0, error = null, wasReached = false;
   const geo = () => navigator.geolocation;
-  const denied = (e) => (e.code === 1 ? 'Engedélyezd a helymeghatározást a böngészőben.' : 'Nem sikerült meghatározni a helyzetedet. Menj ki a szabad ég alá.');
+  const denied = (e) => (e.code === 1 ? 'geo.denied' : 'geo.failed');
 
   function load() {
     if (!run) {
@@ -59,9 +62,9 @@ function browserTracker() {
   function onPosition({ coords: c, timestamp }) {
     if (!load() || run.finishedAt) return;
     error = null;
-    const t = Math.round(timestamp);
-    if (t < run.startedAt - 30000 || t > run.quest.endAt || (points.length && t <= points[points.length - 1][0])) return;
-    const p = [t, c.latitude, c.longitude, c.accuracy ?? 999, Number.isFinite(c.speed) ? c.speed : -1, 0];
+    const at = Math.round(timestamp);
+    if (at < run.startedAt - 30000 || at > run.quest.endAt || (points.length && at <= points[points.length - 1][0])) return;
+    const p = [at, c.latitude, c.longitude, c.accuracy ?? 999, Number.isFinite(c.speed) ? c.speed : -1, 0];
     points.push(p); live.add(p);
     if (!wasReached && live.summary().distance >= run.targetM) { wasReached = true; navigator.vibrate?.([600, 200, 600]); save(true); } else save();
   }
@@ -74,9 +77,9 @@ function browserTracker() {
 
   return {
     locate: () => new Promise((resolve, reject) => {
-      if (!geo()) return reject(new Error('Ez az eszköz nem tud helyet meghatározni.'));
+      if (!geo()) return reject(new Error(t('geo.unsupported')));
       geo().getCurrentPosition(({ coords: c }) => resolve({ lat: c.latitude, lng: c.longitude, acc: c.accuracy }),
-        (e) => reject(new Error(denied(e))), { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+        (e) => reject(new Error(t(denied(e)))), { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
     }),
     async start({ quest, userId, plan, targetM }) {
       stopWatch();
@@ -88,10 +91,11 @@ function browserTracker() {
       if (!load()) return null;
       if (!run.finishedAt) { if (Date.now() >= run.quest.endAt) finish(); else startWatch(); }
       const s = live.state;
-      return { run, ...live.summary(), track: s.track, position: s.position, offBy: s.offBy, accuracy: s.accuracy, error };
+      return { run, ...live.summary(), track: s.track, position: s.position, offBy: s.offBy, accuracy: s.accuracy, error: error && t(error) };
     },
     // igaz, ha a képernyőt sikerült ébren tartani
     awake: async () => { await keepAwake(); return !!lock && !lock.released; },
+    setLang: () => {},
     points: async () => (load() ? points : []),
     finish: async () => finish(),
     async discard() { stopWatch(); store.del('run'); store.del('points'); run = null; live = null; points = []; },

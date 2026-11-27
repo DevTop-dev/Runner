@@ -5,17 +5,18 @@ Ingyenes csoportos futóapp diákoknak és edzőknek **Kolozsváron**. Futni csa
 - **Android:** telepíthető app (APK), lezárt képernyőnél is mér, és értesítésben mutatja a távot, időt, sebességet.
 - **Weboldal:** <https://runner-cluj.vercel.app>
 - **iPhone és számítógép:** ugyanaz a Runner a böngészőben. iPhone-on a főképernyőhöz adható; futás közben a „Zseb mód” tartja ébren a képernyőt.
+- **Három nyelv:** magyar, román, angol. Elsőre a telefon nyelve jön (más nyelvnél angol), a **HU / RO / EN** gombbal bármikor átváltható.
 - **Nem kell hozzá Play Áruház, App Store, sem fizetés.**
 
 ## Mit tud
 
 | Edző | Diák |
 |---|---|
-| Tanári kóddal regisztrál (a kód az üzemeltető emailjére érkezik) | Regisztrál, majd join kóddal vagy meghívó linkkel belép |
-| Csoportot hoz létre, megosztja a kódot / linket | Látja a feladatokat, az eredményeket és a streak ranglistát |
-| Középső **+** gomb: heti quest (táv vagy „a diák dönti el”, minimum sebesség, mettől–meddig) | **Futás indítása**: rajt és cél a műholdas térképen, ajánlott kolozsvári helyek |
+| Tanári kóddal regisztrál (a kód az üzemeltető emailjére érkezik) | Regisztrál, majd csatlakozási kóddal vagy meghívó linkkel belép |
+| Csoportot hoz létre, megosztja a kódot / linket | Látja a feladatokat, az eredményeket és a sorozat-ranglistát |
+| Középső **+** gomb: heti feladat (táv vagy „a diák dönti el”, minimum sebesség, mettől–meddig) | **Futás indítása**: rajt és cél a műholdas térképen, ajánlott kolozsvári helyek |
 | Látja ki mennyit futott, és a lefutott útvonalat | Élő mérés, letérés-figyelmeztetés, **Beküldés** |
-| Aki lekési, arról üzenet jelenik meg a csoportban | Egy kihagyott quest nullázza a streaket |
+| Aki lekési, arról üzenet jelenik meg a csoportban | Egy kihagyott feladat nullázza a sorozatot |
 
 ## Élesítés – egyszer kell megcsinálni
 
@@ -38,7 +39,7 @@ A diákoknak a <https://runner-cluj.vercel.app> címet add. A Vercel projekt ehh
    - `RESEND_API_KEY` – a Resend kulcs
    - `OWNER_EMAIL` – az email címed
 
-Amikor egy tanár megnyomja az **Ask for kód** gombot, emailt kapsz a nevével és a kóddal. Ha tényleg tanár, küldd el neki. A kód 7 napig, egyszer, és csak az ő email címével használható.
+Amikor egy tanár megnyomja a **Kód kérése** gombot (románul *Cere un cod*, angolul *Ask for a code*), emailt kapsz a nevével és a kóddal. Ha tényleg tanár, küldd el neki. A kód 7 napig, egyszer, és csak az ő email címével használható. A levél magyarul jön; ha mást szeretnél, add meg a `MAIL_LANG` változót (`ro` vagy `en`).
 
 ### 3. Android app
 
@@ -67,12 +68,12 @@ GitHub → **Actions → Secrets**: `ANDROID_KEYSTORE_BASE64` (a base64 szöveg)
 - **Csalás ellen** a szerver újraszámolja a futást (túl gyors mozgás, Kolozsváron kívül, határidő, hamis helyadat Androidon). Ez nem tökéletes, böngészőből könnyebb kijátszani.
 - A GPS pontossága a telefontól és a környezettől függ. Az ajánlott futóhelyek koordinátái közelítőek.
 - Elfelejtett jelszó visszaállítása még nincs.
-- Gyerekek adatait kezeli: az iskolával / szülőkkel egyeztess, és olvasd el a `web/adatvedelem.html` tájékoztatót.
+- Gyerekek adatait kezeli: az iskolával / szülőkkel egyeztess, és olvasd el a `web/privacy.html` tájékoztatót.
 
 ## Fejlesztőknek
 
 ```
-web/        weboldal (telefon + számítógép), a közös GPS-logika: web/geo.js
+web/        weboldal (telefon + számítógép), a közös GPS-logika: web/geo.js, minden felirat: web/i18n.js
 server/     Cloudflare Worker + SQLite (Durable Object), tesztek: npm test
 app/        Android keret (Expo): natív futásmérés + a weboldal
 wrangler.toml, vercel.json, .github/workflows/

@@ -24,7 +24,7 @@ module.exports = {
       ['expo-location', {
         isAndroidForegroundServiceEnabled: true,
         isAndroidBackgroundLocationEnabled: false,
-        locationWhenInUsePermission: 'A Runner a futásod méréséhez használja a helyzetedet.',
+        locationWhenInUsePermission: 'Runner uses your location to track your run.',
       }],
       ['expo-notifications', { icon: './assets/notification.png', color: '#FF6B00' }],
       ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 240, backgroundColor: '#000000' }],

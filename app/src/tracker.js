@@ -6,6 +6,12 @@ import Storage from 'expo-sqlite/kv-store';
 import * as TaskManager from 'expo-task-manager';
 import { Platform, Vibration } from 'react-native';
 import { createTracker, GPS, thin } from './geo';
+import { LANGS, pickLang, translate } from './i18n';
+
+/** A weboldalon választott nyelv; addig a telefon nyelve. */
+export const language = () => Storage.getItemSync('lang') || pickLang(Intl.DateTimeFormat().resolvedOptions().locale);
+export const setLanguage = ({ lang }) => { if (LANGS.includes(lang)) Storage.setItemSync('lang', lang); };
+export const say = (key, vars) => translate(language(), key, vars);
 
 const km = (m) => (m / 1000).toFixed(2);
 const clock = (ms) => {
@@ -55,13 +61,13 @@ async function liveNotification(force) {
   const s = tracker.summary(), left = Math.max(0, run.targetM - s.distance);
   const off = tracker.state.offBy > GPS.offRoute;
   const body = left > 0
-    ? `Még ${km(left)} km · most ${s.speedKmh.toFixed(1)} km/h · átlag ${s.avgKmh.toFixed(1)} km/h`
-    : 'Megvan a táv! Nyisd meg az appot és fejezd be.';
+    ? say('n.live', { left: km(left), now: s.speedKmh.toFixed(1), avg: s.avgKmh.toFixed(1) })
+    : say('n.liveDone');
   await Notifications.scheduleNotificationAsync({
     identifier: LIVE,
     content: {
       title: `${km(s.distance)} / ${km(run.targetM)} km · ${clock(Date.now() - run.startedAt)}`,
-      body: off ? `LETÉRTÉL AZ ÚTVONALRÓL! ${body}` : body,
+      body: off ? say('n.off', { text: body }) : body,
       sticky: true, autoDismiss: false, color: '#FF6B00', sound: false, interruptionLevel: 'passive',
     },
     trigger: Platform.OS === 'android' ? { channelId: 'run-live' } : null,
@@ -86,39 +92,39 @@ TaskManager.defineTask(TASK, async ({ data, error }) => {
       Vibration.vibrate([0, 600, 200, 600]);
       await Notifications.scheduleNotificationAsync({
         identifier: GOAL,
-        content: { title: 'Lefutottad a távot!', body: 'Nyisd meg a Runnert, fejezd be és küldd be.', color: '#FF6B00' },
+        content: { title: say('n.goalTitle'), body: say('n.goalBody'), color: '#FF6B00' },
         trigger: Platform.OS === 'android' ? { channelId: 'run-goal' } : null,
       });
     }
     if (Date.now() >= run.quest.endAt) await finishRun();
     else await liveNotification();
   } catch (e) {
-    console.warn('Runner értesítés:', e.message); // az értesítés hibája nem állíthatja le a mérést
+    console.warn('Runner notification:', e.message); // az értesítés hibája nem állíthatja le a mérést
   }
 });
 
 async function askPermissions() {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('run-live', {
-      name: 'Futás élőben', importance: Notifications.AndroidImportance.LOW,
+      name: say('n.channelLive'), importance: Notifications.AndroidImportance.LOW,
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     });
     await Notifications.setNotificationChannelAsync('run-goal', {
-      name: 'Táv teljesítve', importance: Notifications.AndroidImportance.HIGH,
+      name: say('n.channelGoal'), importance: Notifications.AndroidImportance.HIGH,
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     });
   }
   await Notifications.requestPermissionsAsync();
   const fg = await Location.requestForegroundPermissionsAsync();
-  if (fg.status !== 'granted') throw new Error('Engedélyezd a helymeghatározást.');
-  if (fg.android && fg.android.accuracy !== 'fine') throw new Error('A „Pontos helyzet” engedély kell a méréshez.');
+  if (fg.status !== 'granted') throw new Error(say('n.allow'));
+  if (fg.android && fg.android.accuracy !== 'fine') throw new Error(say('n.precise'));
   // „Mindig” engedély nem kell: a mérést a látható értesítéssel futó előtér-szolgáltatás végzi
 }
 
 /** Jelenlegi helyzet a tervezőhöz és a rajt ellenőrzéséhez */
 export async function locate() {
   const fg = await Location.requestForegroundPermissionsAsync();
-  if (fg.status !== 'granted') throw new Error('Engedélyezd a helymeghatározást.');
+  if (fg.status !== 'granted') throw new Error(say('n.allow'));
   const { coords: c } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.BestForNavigation });
   return { lat: c.latitude, lng: c.longitude, acc: c.accuracy ?? 999 };
 }
@@ -131,8 +137,8 @@ const startUpdates = () => Location.startLocationUpdatesAsync(TASK, {
   pausesUpdatesAutomatically: false,
   showsBackgroundLocationIndicator: true,
   foregroundService: {
-    notificationTitle: 'Runner – futás folyamatban',
-    notificationBody: 'A GPS méri a futásodat.',
+    notificationTitle: say('n.serviceTitle'),
+    notificationBody: say('n.serviceBody'),
     notificationColor: '#FF6B00',
     killServiceOnDestroy: false,
   },

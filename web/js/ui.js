@@ -1,4 +1,6 @@
 // Kis felület-eszköztár. Felhasználói szöveg mindig szövegként kerül az oldalra (nincs innerHTML).
+import { lang, LANGS, locale, setLang, t } from './lang.js';
+
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -73,13 +75,13 @@ export function form(children, submitLabel, onsubmit, extra) {
 export function toast(message, kind = '') {
   let box = document.getElementById('toasts');
   if (!box) document.body.append(box = h('div', { id: 'toasts', 'aria-live': 'polite' }));
-  const t = h('div', { class: `toast ${kind}` }, message);
-  box.append(t);
-  setTimeout(() => t.remove(), 4500);
+  const item = h('div', { class: `toast ${kind}` }, message);
+  box.append(item);
+  setTimeout(() => item.remove(), 4500);
 }
 
 /** Megerősítő ablak; input megadásakor a beírt szöveget adja vissza. */
-export function dialog({ title, text, yes = 'Rendben', no = 'Mégse', input }) {
+export function dialog({ title, text, yes = t('ok'), no = t('cancel'), input }) {
   return new Promise((resolve) => {
     const f = input ? field(input.label, input) : null;
     const close = (v) => { wrap.remove(); resolve(v); };
@@ -102,12 +104,16 @@ export function pace(kmh) {
   const s = Math.round(3600 / kmh);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} /km`;
 }
-export const dateText = (ms) => new Date(ms).toLocaleString('hu-HU', { timeZone: 'Europe/Bucharest', month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+export const dateText = (ms) => new Date(ms).toLocaleString(locale(), { timeZone: 'Europe/Bucharest', month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' });
 export function timeLeft(ms) {
-  if (ms <= 0) return 'lejárt';
+  if (ms <= 0) return t('expired');
   const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), hh = Math.floor((m % 1440) / 60);
-  return d ? `${d} nap ${hh} óra` : hh ? `${hh} óra ${m % 60} perc` : `${Math.max(1, m)} perc`;
+  return d ? t('time.dh', { d, h: hh }) : hh ? t('time.hm', { h: hh, m: m % 60 }) : t('time.m', { m: Math.max(1, m) });
 }
+
+/** Nyelvválasztó gombok */
+export const langSwitch = () => h('div', { class: 'langs', role: 'group', 'aria-label': t('language') },
+  LANGS.map((code) => h('button', { type: 'button', class: code === lang ? 'on' : '', 'aria-pressed': String(code === lang), 'data-lang': code, onclick: () => setLang(code) }, code.toUpperCase())));
 
 export const stat = (value, label, cls = '') => h('div', { class: `stat ${cls}` }, h('b', {}, value), h('small', {}, label));
 export const card = (...kids) => h('section', { class: 'card' }, kids);

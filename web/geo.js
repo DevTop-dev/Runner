@@ -133,7 +133,7 @@ export function createTracker(plan) {
   return { add, summary, state: s };
 }
 
-/** Teljesítette-e a questet? Ha nem, magyar indoklást ad. */
+/** Teljesítette-e a questet? Ha nem, az indok fordítási kulcsát adja (i18n.js). */
 export function evaluateRun(points, quest, plan, now = Date.now()) {
   const tr = createTracker(plan), s = tr.state;
   const target = quest.distanceM || 200;
@@ -146,18 +146,18 @@ export function evaluateRun(points, quest, plan, now = Date.now()) {
   // Ha csak azért lett volna lassú, mert a cél után sétált / elfelejtette leállítani, a célig mért eredmény számít.
   if (quest.minKmh && sum.avgKmh < quest.minKmh && reach && reach.sum.avgKmh >= quest.minKmh)
     ({ sum, track, lastT: endT } = reach);
-  const fail = (reason) => ({ ok: false, reason, ...sum, track });
+  const fail = (key, vars) => ({ ok: false, reason: { key: `eval.${key}`, vars }, ...sum, track });
 
-  if (s.accepted < 10) return fail('Túl kevés pontos GPS-adat.');
-  if (s.mocked) return fail('Hamis (szimulált) helyadat érzékelve.');
-  if (s.outside > s.accepted * 0.02) return fail('Csak Kolozsváron belüli futás számít.');
-  if (s.fastDistance > Math.max(200, s.distance * 0.1)) return fail('Túl gyors mozgás (jármű vagy GPS-hiba).');
-  if (s.startT < quest.startAt - 60000) return fail('A futás a quest kezdete előtt indult.');
-  if (endT > quest.endAt + 30000) return fail('A futás a határidő után ért véget.');
-  if (s.lastT > now + 120000) return fail('Hibás időpont a telefonon.');
-  if (sum.distance < target) return fail(`Nincs meg a táv: ${Math.floor(sum.distance)} m / ${target} m.`);
+  if (s.accepted < 10) return fail('fewPoints');
+  if (s.mocked) return fail('mocked');
+  if (s.outside > s.accepted * 0.02) return fail('outside');
+  if (s.fastDistance > Math.max(200, s.distance * 0.1)) return fail('fast');
+  if (s.startT < quest.startAt - 60000) return fail('early');
+  if (endT > quest.endAt + 30000) return fail('late');
+  if (s.lastT > now + 120000) return fail('clock');
+  if (sum.distance < target) return fail('short', { have: Math.floor(sum.distance), need: target });
   if (quest.minKmh && sum.avgKmh < quest.minKmh)
-    return fail(`Lassú volt: ${sum.avgKmh.toFixed(1)} km/h, kell legalább ${quest.minKmh} km/h.`);
+    return fail('slow', { have: sum.avgKmh.toFixed(1), need: quest.minKmh });
   return { ok: true, reason: null, ...sum, track };
 }
 

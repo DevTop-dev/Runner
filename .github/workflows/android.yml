@@ -2,7 +2,7 @@ name: Android APK
 on:
   push:
     branches: [main]
-    paths: ['app/**', 'web/geo.js', '.github/workflows/android.yml']
+    paths: ['app/**', 'web/geo.js', 'web/i18n.js', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -63,7 +63,7 @@ jobs:
         run: |
           gh release create "v1.0.${{ github.run_number }}" Runner.apk --latest \
             --title "Runner 1.0.${{ github.run_number }}" \
-            --notes "Android telepítő. Töltsd le a Runner.apk fájlt a telefonodra, és nyisd meg."
+            --notes "Android installer: download Runner.apk to your phone and open it."
       - name: Hiba összefoglaló
         if: failure()
         run: |
